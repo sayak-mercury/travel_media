@@ -4,7 +4,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import relationship
 from database import Base
-from .enums import CategoryEnum, VisibilityEnum
+from .enums import CategoryEnum, VisibilityEnum, ModerationStatusEnum
 
 
 class Video(Base):
@@ -24,6 +24,7 @@ class Video(Base):
     is_published = Column(Boolean, default=True)
     visibility = Column(SAEnum(VisibilityEnum), nullable=False, default=VisibilityEnum.public, server_default="public")
     location = Column(String(200))
+    moderation_status = Column(SAEnum(ModerationStatusEnum), nullable=False, default=ModerationStatusEnum.pending, server_default="approved")
     author_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())

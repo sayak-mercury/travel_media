@@ -50,6 +50,7 @@ class VideoOut(_Base):
     is_featured: bool
     is_published: bool
     visibility: str
+    moderation_status: str
     location: Optional[str]
     author_id: int
     author: UserPublicOut
@@ -70,6 +71,7 @@ class VideoListOut(_Base):
     views: int
     is_featured: bool
     visibility: str
+    moderation_status: str
     location: Optional[str]
     author: UserPublicOut
     like_count: int = 0

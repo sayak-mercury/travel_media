@@ -5,7 +5,7 @@ from typing import List
 from database import get_db
 import models, schemas
 from auth import require_admin
-from services import enrich_video
+from services import enrich_video, enrich_post
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -120,6 +120,91 @@ def force_delete_video(
         raise HTTPException(404, "Video not found")
     db.delete(video)
     db.commit()
+
+
+# ── Moderation Queue ──────────────────────────────────────────────────────────
+
+@router.get("/pending")
+def get_pending_queue(
+    db: Session = Depends(get_db),
+    _=Depends(require_admin),
+):
+    pending_videos = (
+        db.query(models.Video)
+        .filter(models.Video.moderation_status == models.ModerationStatusEnum.pending)
+        .order_by(desc(models.Video.created_at))
+        .all()
+    )
+    pending_posts = (
+        db.query(models.Post)
+        .filter(models.Post.moderation_status == models.ModerationStatusEnum.pending)
+        .order_by(desc(models.Post.created_at))
+        .all()
+    )
+    return {
+        "videos": [enrich_video(v) for v in pending_videos],
+        "posts": [enrich_post(p) for p in pending_posts],
+    }
+
+
+@router.patch("/videos/{video_id}/approve")
+def approve_video(
+    video_id: int,
+    db: Session = Depends(get_db),
+    _=Depends(require_admin),
+):
+    video = db.query(models.Video).filter(models.Video.id == video_id).first()
+    if not video:
+        raise HTTPException(404, "Video not found")
+    video.moderation_status = models.ModerationStatusEnum.approved
+    video.is_published = True
+    db.commit()
+    return {"id": video.id, "moderation_status": video.moderation_status.value, "is_published": video.is_published}
+
+
+@router.patch("/videos/{video_id}/reject")
+def reject_video(
+    video_id: int,
+    db: Session = Depends(get_db),
+    _=Depends(require_admin),
+):
+    video = db.query(models.Video).filter(models.Video.id == video_id).first()
+    if not video:
+        raise HTTPException(404, "Video not found")
+    video.moderation_status = models.ModerationStatusEnum.rejected
+    video.is_published = False
+    db.commit()
+    return {"id": video.id, "moderation_status": video.moderation_status.value}
+
+
+@router.patch("/posts/{post_id}/approve")
+def approve_post(
+    post_id: int,
+    db: Session = Depends(get_db),
+    _=Depends(require_admin),
+):
+    post = db.query(models.Post).filter(models.Post.id == post_id).first()
+    if not post:
+        raise HTTPException(404, "Post not found")
+    post.moderation_status = models.ModerationStatusEnum.approved
+    post.is_published = True
+    db.commit()
+    return {"id": post.id, "moderation_status": post.moderation_status.value, "is_published": post.is_published}
+
+
+@router.patch("/posts/{post_id}/reject")
+def reject_post(
+    post_id: int,
+    db: Session = Depends(get_db),
+    _=Depends(require_admin),
+):
+    post = db.query(models.Post).filter(models.Post.id == post_id).first()
+    if not post:
+        raise HTTPException(404, "Post not found")
+    post.moderation_status = models.ModerationStatusEnum.rejected
+    post.is_published = False
+    db.commit()
+    return {"id": post.id, "moderation_status": post.moderation_status.value}
 
 
 # ── Stats ─────────────────────────────────────────────────────────────────────

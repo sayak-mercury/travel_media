@@ -15,6 +15,8 @@ with engine.connect() as _conn:
         "ALTER TABLE videos ADD COLUMN visibility VARCHAR(20) NOT NULL DEFAULT 'public'",
         "ALTER TABLE posts ADD COLUMN visibility VARCHAR(20) NOT NULL DEFAULT 'public'",
         "ALTER TABLE notifications ADD COLUMN post_id INTEGER REFERENCES posts(id)",
+        "ALTER TABLE videos ADD COLUMN moderation_status VARCHAR(20) NOT NULL DEFAULT 'approved'",
+        "ALTER TABLE posts ADD COLUMN moderation_status VARCHAR(20) NOT NULL DEFAULT 'approved'",
     ]:
         try:
             _conn.execute(text(_stmt))

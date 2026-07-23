@@ -40,7 +40,11 @@ export default function CreateVideo() {
     mutationFn: (data) => createVideo(data),
     onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: ['videos'] })
-      toast.success('Video added!')
+      if (user?.is_admin) {
+        toast.success('Video added and published!')
+      } else {
+        toast.success('Video submitted for review — it will go live once approved.')
+      }
       navigate(`/videos/${data.id}`)
     },
     onError: (err) => toast.error(err.response?.data?.detail || 'Failed to add video'),

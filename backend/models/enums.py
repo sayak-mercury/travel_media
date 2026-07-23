@@ -28,3 +28,9 @@ class VisibilityEnum(str, enum.Enum):
     public = "public"
     community = "community"
     close_friends = "close_friends"
+
+
+class ModerationStatusEnum(str, enum.Enum):
+    pending = "pending"
+    approved = "approved"
+    rejected = "rejected"

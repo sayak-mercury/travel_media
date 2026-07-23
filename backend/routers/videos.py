@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File
 from sqlalchemy.orm import Session
-from sqlalchemy import func, or_, desc
+from sqlalchemy import func, or_, and_, desc
 from typing import Optional, List
 from database import get_db
 import models, schemas
@@ -8,6 +8,9 @@ from auth import require_user, require_admin, get_current_user
 from services import apply_visibility_filter, check_visibility, create_notification, save_image, enrich_video
 
 router = APIRouter(prefix="/api/videos", tags=["videos"])
+
+_APPROVED = models.ModerationStatusEnum.approved
+_PENDING = models.ModerationStatusEnum.pending
 
 
 @router.get("", response_model=schemas.PaginatedVideos)
@@ -20,7 +23,16 @@ def list_videos(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    q = db.query(models.Video).filter(models.Video.is_published == True)
+    approved_and_published = and_(
+        models.Video.is_published == True,
+        models.Video.moderation_status == _APPROVED,
+    )
+    if current_user:
+        q = db.query(models.Video).filter(
+            or_(approved_and_published, models.Video.author_id == current_user.id)
+        )
+    else:
+        q = db.query(models.Video).filter(approved_and_published)
     q = apply_visibility_filter(q, models.Video, current_user, db)
     if category:
         q = q.filter(models.Video.category == category)
@@ -55,6 +67,7 @@ def get_featured(db: Session = Depends(get_db)):
             models.Video.is_featured == True,
             models.Video.is_published == True,
             models.Video.visibility == models.VisibilityEnum.public,
+            models.Video.moderation_status == _APPROVED,
         )
         .order_by(desc(models.Video.created_at))
         .limit(6)
@@ -83,7 +96,11 @@ def get_video(
     video = db.query(models.Video).filter(models.Video.id == video_id).first()
     if not video:
         raise HTTPException(404, "Video not found")
-    if not video.is_published and (not current_user or not current_user.is_admin):
+    is_author = current_user and current_user.id == video.author_id
+    is_admin = current_user and current_user.is_admin
+    if not video.is_published and not is_author and not is_admin:
+        raise HTTPException(404, "Video not found")
+    if video.moderation_status == models.ModerationStatusEnum.rejected and not is_author and not is_admin:
         raise HTTPException(404, "Video not found")
     check_visibility(video, current_user, db)
     video.views += 1
@@ -98,7 +115,11 @@ def create_video(
     db: Session = Depends(get_db),
     current_user=Depends(require_user),
 ):
-    video = models.Video(**body.model_dump(), author_id=current_user.id)
+    data = body.model_dump()
+    if not current_user.is_admin:
+        data["is_published"] = False
+        data["moderation_status"] = _PENDING
+    video = models.Video(**data, author_id=current_user.id)
     db.add(video)
     db.commit()
     db.refresh(video)

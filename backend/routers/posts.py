@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File
 from sqlalchemy.orm import Session
-from sqlalchemy import or_, desc
+from sqlalchemy import or_, and_, desc
 from typing import List, Optional
 import re
 from database import get_db
@@ -13,6 +13,9 @@ from services import (
 
 router = APIRouter(prefix="/api/posts", tags=["posts"])
 
+_APPROVED = models.ModerationStatusEnum.approved
+_PENDING = models.ModerationStatusEnum.pending
+
 
 @router.get("", response_model=schemas.PaginatedPosts)
 def list_posts(
@@ -24,7 +27,16 @@ def list_posts(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    q = db.query(models.Post).filter(models.Post.is_published == True)
+    approved_and_published = and_(
+        models.Post.is_published == True,
+        models.Post.moderation_status == _APPROVED,
+    )
+    if current_user:
+        q = db.query(models.Post).filter(
+            or_(approved_and_published, models.Post.author_id == current_user.id)
+        )
+    else:
+        q = db.query(models.Post).filter(approved_and_published)
     q = apply_visibility_filter(q, models.Post, current_user, db)
     if category:
         q = q.filter(models.Post.category == category)
@@ -59,6 +71,7 @@ def get_featured_posts(db: Session = Depends(get_db)):
             models.Post.is_featured == True,
             models.Post.is_published == True,
             models.Post.visibility == models.VisibilityEnum.public,
+            models.Post.moderation_status == _APPROVED,
         )
         .order_by(desc(models.Post.created_at))
         .limit(6)
@@ -85,7 +98,10 @@ def community_feed(
     }
     community_ids = friend_ids | followee_ids
 
-    q = db.query(models.Post).filter(models.Post.is_published == True)
+    q = db.query(models.Post).filter(
+        models.Post.is_published == True,
+        models.Post.moderation_status == _APPROVED,
+    )
     q = apply_visibility_filter(q, models.Post, current_user, db)
     all_posts = q.order_by(desc(models.Post.created_at)).all()
     all_posts.sort(key=lambda p: 0 if p.author_id in community_ids else 1)
@@ -110,7 +126,11 @@ def get_post(
     post = db.query(models.Post).filter(models.Post.id == post_id).first()
     if not post:
         raise HTTPException(404, "Post not found")
-    if not post.is_published and (not current_user or not current_user.is_admin):
+    is_author = current_user and current_user.id == post.author_id
+    is_admin = current_user and current_user.is_admin
+    if not post.is_published and not is_author and not is_admin:
+        raise HTTPException(404, "Post not found")
+    if post.moderation_status == models.ModerationStatusEnum.rejected and not is_author and not is_admin:
         raise HTTPException(404, "Post not found")
     check_visibility(post, current_user, db)
     post.views += 1
@@ -125,8 +145,12 @@ def create_post(
     db: Session = Depends(get_db),
     current_user=Depends(require_user),
 ):
+    data = body.model_dump()
+    if not current_user.is_admin:
+        data["is_published"] = False
+        data["moderation_status"] = _PENDING
     post = models.Post(
-        **body.model_dump(),
+        **data,
         author_id=current_user.id,
         read_time=calc_read_time(body.content),
     )

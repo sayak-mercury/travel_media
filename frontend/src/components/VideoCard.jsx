@@ -47,6 +47,18 @@ export default function VideoCard({ video, featured = false }) {
           </span>
         )}
 
+        {/* Pending / rejected badge (own content) */}
+        {video.moderation_status === 'pending' && (
+          <span className="absolute top-2 left-2 bg-yellow-500/90 text-black text-xs px-2 py-0.5 rounded-full font-medium">
+            Under review
+          </span>
+        )}
+        {video.moderation_status === 'rejected' && (
+          <span className="absolute top-2 left-2 bg-red-500/90 text-white text-xs px-2 py-0.5 rounded-full font-medium">
+            Rejected
+          </span>
+        )}
+
         {/* Category */}
         <span className={`absolute top-2 right-2 text-xs px-2 py-0.5 rounded-full border font-medium ${CATEGORY_COLORS[video.category] || CATEGORY_COLORS.travel}`}>
           {video.category}

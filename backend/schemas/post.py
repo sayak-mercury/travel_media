@@ -57,6 +57,7 @@ class PostOut(_Base):
     is_published: bool
     is_featured: bool
     visibility: str
+    moderation_status: str
     author_id: int
     author: UserPublicOut
     like_count: int = 0
@@ -77,6 +78,7 @@ class PostListOut(_Base):
     views: int
     is_featured: bool
     visibility: str
+    moderation_status: str
     author: UserPublicOut
     like_count: int = 0
     comment_count: int = 0

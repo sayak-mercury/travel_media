@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { getPost, likePost, checkPostLiked, getPostComments, addPostComment, deletePostComment, deletePost } from '../api/posts'
 import { useAuth } from '../context/AuthContext'
-import { Heart, Eye, MapPin, Share2, Calendar, Tag, Clock, ArrowLeft, Trash2, Send } from 'lucide-react'
+import { Heart, Eye, MapPin, Share2, Calendar, Tag, Clock, ArrowLeft, Trash2, Send, XCircle } from 'lucide-react'
 import { formatDistanceToNow, format } from 'date-fns'
 import toast from 'react-hot-toast'
 
@@ -127,6 +127,20 @@ export default function PostDetail() {
         <Link to="/posts" className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors mb-6">
           <ArrowLeft size={16} /> Back to posts
         </Link>
+
+        {/* Moderation status banner (author or admin only) */}
+        {post.moderation_status === 'pending' && (user?.id === post.author_id || user?.is_admin) && (
+          <div className="flex items-center gap-3 mb-6 px-4 py-3 bg-yellow-500/10 border border-yellow-500/25 rounded-xl text-yellow-400 text-sm">
+            <Clock size={16} className="shrink-0" />
+            <span><strong>Under review.</strong> This post is pending admin approval and is not yet visible to others.</span>
+          </div>
+        )}
+        {post.moderation_status === 'rejected' && (user?.id === post.author_id || user?.is_admin) && (
+          <div className="flex items-center gap-3 mb-6 px-4 py-3 bg-red-500/10 border border-red-500/25 rounded-xl text-red-400 text-sm">
+            <XCircle size={16} className="shrink-0" />
+            <span><strong>Content rejected.</strong> This post was not approved and is not visible to others.</span>
+          </div>
+        )}
 
         {/* Category + location */}
         <div className="flex flex-wrap items-center gap-2 mb-4">

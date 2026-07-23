@@ -46,6 +46,16 @@ export default function PostCard({ post }) {
             Featured
           </span>
         )}
+        {post.moderation_status === 'pending' && (
+          <span className="absolute top-2 left-2 bg-yellow-500/90 text-black text-xs px-2 py-0.5 rounded-full font-medium">
+            Under review
+          </span>
+        )}
+        {post.moderation_status === 'rejected' && (
+          <span className="absolute top-2 left-2 bg-red-500/90 text-white text-xs px-2 py-0.5 rounded-full font-medium">
+            Rejected
+          </span>
+        )}
         <span className={`absolute top-2 right-2 text-xs px-2 py-0.5 rounded-full border font-medium ${CATEGORY_COLORS[post.category] || CATEGORY_COLORS.travel}`}>
           {post.category}
         </span>

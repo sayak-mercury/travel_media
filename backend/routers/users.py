@@ -59,12 +59,16 @@ def get_user_videos(
     page: int = Query(1, ge=1),
     per_page: int = Query(12, ge=1, le=50),
     db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
     user = _get_user_or_404(username, db)
-    q = db.query(models.Video).filter(
-        models.Video.author_id == user.id,
-        models.Video.is_published == True,
-    )
+    is_own = current_user and current_user.id == user.id
+    q = db.query(models.Video).filter(models.Video.author_id == user.id)
+    if not is_own:
+        q = q.filter(
+            models.Video.is_published == True,
+            models.Video.moderation_status == models.ModerationStatusEnum.approved,
+        )
     total = q.count()
     videos = q.order_by(desc(models.Video.created_at)).offset((page - 1) * per_page).limit(per_page).all()
     return {
@@ -114,12 +118,16 @@ def get_user_posts(
     page: int = Query(1, ge=1),
     per_page: int = Query(12, ge=1, le=50),
     db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
     user = _get_user_or_404(username, db)
-    q = db.query(models.Post).filter(
-        models.Post.author_id == user.id,
-        models.Post.is_published == True,
-    )
+    is_own = current_user and current_user.id == user.id
+    q = db.query(models.Post).filter(models.Post.author_id == user.id)
+    if not is_own:
+        q = q.filter(
+            models.Post.is_published == True,
+            models.Post.moderation_status == models.ModerationStatusEnum.approved,
+        )
     total = q.count()
     posts = q.order_by(desc(models.Post.created_at)).offset((page - 1) * per_page).limit(per_page).all()
     return {

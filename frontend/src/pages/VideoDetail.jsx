@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import VideoPlayer from '../components/VideoPlayer'
 import Comments from '../components/Comments'
 import VideoCard from '../components/VideoCard'
-import { Heart, Eye, MapPin, Share2, Calendar, Tag, User, ArrowLeft } from 'lucide-react'
+import { Heart, Eye, MapPin, Share2, Calendar, Tag, User, ArrowLeft, Clock, XCircle } from 'lucide-react'
 import { formatDistanceToNow, format } from 'date-fns'
 import toast from 'react-hot-toast'
 
@@ -81,6 +81,20 @@ export default function VideoDetail() {
         <Link to="/videos" className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors mb-6">
           <ArrowLeft size={16} /> Back to videos
         </Link>
+
+        {/* Moderation status banner (author or admin only) */}
+        {video.moderation_status === 'pending' && (user?.id === video.author_id || user?.is_admin) && (
+          <div className="flex items-center gap-3 mb-6 px-4 py-3 bg-yellow-500/10 border border-yellow-500/25 rounded-xl text-yellow-400 text-sm">
+            <Clock size={16} className="shrink-0" />
+            <span><strong>Under review.</strong> This video is pending admin approval and is not yet visible to others.</span>
+          </div>
+        )}
+        {video.moderation_status === 'rejected' && (user?.id === video.author_id || user?.is_admin) && (
+          <div className="flex items-center gap-3 mb-6 px-4 py-3 bg-red-500/10 border border-red-500/25 rounded-xl text-red-400 text-sm">
+            <XCircle size={16} className="shrink-0" />
+            <span><strong>Content rejected.</strong> This video was not approved and is not visible to others.</span>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Main */}

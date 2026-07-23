@@ -19,3 +19,6 @@ export const uploadThumbnail = (file) => {
   fd.append('file', file)
   return api.post('/videos/upload/thumbnail', fd).then((r) => r.data)
 }
+
+export const approveVideo = (id) => api.patch(`/admin/videos/${id}/approve`).then((r) => r.data)
+export const rejectVideo = (id) => api.patch(`/admin/videos/${id}/reject`).then((r) => r.data)

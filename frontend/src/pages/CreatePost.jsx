@@ -54,7 +54,13 @@ export default function CreatePost() {
     onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: ['posts'] })
       if (isEdit) qc.invalidateQueries({ queryKey: ['post', id] })
-      toast.success(isEdit ? 'Post updated!' : 'Post published!')
+      if (isEdit) {
+        toast.success('Post updated!')
+      } else if (user?.is_admin) {
+        toast.success('Post published!')
+      } else {
+        toast.success('Post submitted for review — it will go live once approved.')
+      }
       navigate(`/posts/${data.id}`)
     },
     onError: (err) => toast.error(err.response?.data?.detail || 'Failed to save post'),
