@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { getPosts } from '../api/posts'
 import PostCard from '../components/PostCard'
 import { useAuth } from '../context/AuthContext'
@@ -29,7 +29,7 @@ export default function Posts() {
   const { data, isLoading } = useQuery({
     queryKey: ['posts', { page, category, search }],
     queryFn: () => getPosts({ page, per_page: 12, category: category || undefined, search: search || undefined }),
-    keepPreviousData: true,
+    placeholderData: keepPreviousData,
   })
 
   function set(key, val) {

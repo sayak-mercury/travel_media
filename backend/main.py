@@ -9,7 +9,7 @@ from routers import auth, videos, posts, users, notifications, admin, friends
 
 Base.metadata.create_all(bind=engine)
 
-# Add visibility column to existing tables if not present (SQLite doesn't auto-migrate)
+# Add columns / constraints to existing tables (SQLite doesn't auto-migrate)
 with engine.connect() as _conn:
     for _stmt in [
         "ALTER TABLE videos ADD COLUMN visibility VARCHAR(20) NOT NULL DEFAULT 'public'",
@@ -23,6 +23,35 @@ with engine.connect() as _conn:
             _conn.commit()
         except Exception:
             pass  # Column already exists
+
+    # Rebuild `likes` with a unique constraint if it is still missing one.
+    # SQLite does not support ADD CONSTRAINT, so we do a table swap.
+    existing_indexes = {
+        row[1]
+        for row in _conn.execute(text("PRAGMA index_list('likes')")).fetchall()
+    }
+    if "uq_like" not in existing_indexes:
+        # Remove any duplicates (keep the earliest like per user+video pair)
+        _conn.execute(text(
+            "DELETE FROM likes WHERE id NOT IN ("
+            "  SELECT MIN(id) FROM likes GROUP BY video_id, user_id"
+            ")"
+        ))
+        _conn.execute(text(
+            "CREATE TABLE likes_new ("
+            "  id INTEGER PRIMARY KEY, "
+            "  video_id INTEGER NOT NULL REFERENCES videos(id), "
+            "  user_id  INTEGER NOT NULL REFERENCES users(id), "
+            "  created_at DATETIME DEFAULT (CURRENT_TIMESTAMP), "
+            "  UNIQUE (video_id, user_id)"
+            ")"
+        ))
+        _conn.execute(text(
+            "INSERT INTO likes_new SELECT id, video_id, user_id, created_at FROM likes"
+        ))
+        _conn.execute(text("DROP TABLE likes"))
+        _conn.execute(text("ALTER TABLE likes_new RENAME TO likes"))
+        _conn.commit()
 
 app = FastAPI(
     title="Wanderlust Vlog API",

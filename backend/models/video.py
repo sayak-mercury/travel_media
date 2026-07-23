@@ -59,6 +59,8 @@ class Like(Base):
     video = relationship("Video", back_populates="likes")
     user = relationship("User", back_populates="likes")
 
+    __table_args__ = (UniqueConstraint("video_id", "user_id", name="uq_like"),)
+
 
 class Bookmark(Base):
     __tablename__ = "bookmarks"

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { getVideos } from '../api/videos'
 import VideoCard from '../components/VideoCard'
 import { Search, SlidersHorizontal, ChevronLeft, ChevronRight } from 'lucide-react'
@@ -29,7 +29,7 @@ export default function Videos() {
   const { data, isLoading } = useQuery({
     queryKey: ['videos', { page, category, search }],
     queryFn: () => getVideos({ page, per_page: 12, category: category || undefined, search: search || undefined }),
-    keepPreviousData: true,
+    placeholderData: keepPreviousData,
   })
 
   function set(key, val) {

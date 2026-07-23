@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Menu, X, Compass, User, LogOut, LayoutDashboard, Search, Bell, PenLine, Video, Bookmark, Settings, Users } from 'lucide-react'
+import { Menu, X, Compass, User, LogOut, LayoutDashboard, Search, Bell, PenLine, Video, Bookmark, Settings, Users, UserPlus } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { getUnreadCount } from '../api/notifications'
 import { getFriendRequests } from '../api/friends'
