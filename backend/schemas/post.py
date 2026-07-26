@@ -16,6 +16,7 @@ class PostCreate(BaseModel):
     is_published: bool = True
     is_featured: bool = False
     visibility: VisibilityEnum = VisibilityEnum.public
+    image_urls: List[str] = []
 
 
 class PostUpdate(BaseModel):
@@ -28,6 +29,13 @@ class PostUpdate(BaseModel):
     is_published: Optional[bool] = None
     is_featured: Optional[bool] = None
     visibility: Optional[VisibilityEnum] = None
+    image_urls: Optional[List[str]] = None
+
+
+class PostImageOut(_Base):
+    id: int
+    url: str
+    position: int
 
 
 class MentionOut(_Base):
@@ -63,6 +71,7 @@ class PostOut(_Base):
     like_count: int = 0
     comment_count: int = 0
     mentions: List[MentionOut] = []
+    images: List[PostImageOut] = []
     created_at: datetime
     updated_at: Optional[datetime]
 
@@ -83,6 +92,7 @@ class PostListOut(_Base):
     like_count: int = 0
     comment_count: int = 0
     mentions: List[MentionOut] = []
+    images: List[PostImageOut] = []
     created_at: datetime
 
 

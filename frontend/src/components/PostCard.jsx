@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Eye, Heart, MessageCircle, MapPin, Clock } from 'lucide-react'
+import { Eye, Heart, MessageCircle, MapPin, Clock, Images } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 
 const CATEGORY_COLORS = {
@@ -59,8 +59,15 @@ export default function PostCard({ post }) {
         <span className={`absolute top-2 right-2 text-xs px-2 py-0.5 rounded-full border font-medium ${CATEGORY_COLORS[post.category] || CATEGORY_COLORS.travel}`}>
           {post.category}
         </span>
-        <div className="absolute bottom-2 right-2 flex items-center gap-1 bg-black/70 text-white text-xs px-2 py-0.5 rounded">
-          <Clock size={10} /> {post.read_time} min read
+        <div className="absolute bottom-2 right-2 flex items-center gap-2">
+          {post.images?.length > 0 && (
+            <span className="flex items-center gap-1 bg-black/70 text-white text-xs px-2 py-0.5 rounded">
+              <Images size={10} /> {post.images.length}
+            </span>
+          )}
+          <span className="flex items-center gap-1 bg-black/70 text-white text-xs px-2 py-0.5 rounded">
+            <Clock size={10} /> {post.read_time} min read
+          </span>
         </div>
       </div>
 

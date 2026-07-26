@@ -145,7 +145,7 @@ def create_post(
     db: Session = Depends(get_db),
     current_user=Depends(require_user),
 ):
-    data = body.model_dump()
+    data = body.model_dump(exclude={"image_urls"})
     if not current_user.is_admin:
         data["is_published"] = False
         data["moderation_status"] = _PENDING
@@ -157,6 +157,7 @@ def create_post(
     db.add(post)
     db.flush()
     _sync_mentions(db, post, body.content, current_user)
+    _sync_images(db, post.id, body.image_urls)
     db.commit()
     db.refresh(post)
     return enrich_post(post)
@@ -175,6 +176,7 @@ def update_post(
     if post.author_id != current_user.id and not current_user.is_admin:
         raise HTTPException(403, "Forbidden")
     data = body.model_dump(exclude_none=True)
+    image_urls = data.pop("image_urls", None)
     if "content" in data:
         data["read_time"] = calc_read_time(data["content"])
     for k, v in data.items():
@@ -182,6 +184,8 @@ def update_post(
     if "content" in data:
         db.query(models.PostMention).filter(models.PostMention.post_id == post_id).delete()
         _sync_mentions(db, post, data["content"], current_user)
+    if image_urls is not None:
+        _sync_images(db, post_id, image_urls)
     db.commit()
     db.refresh(post)
     return enrich_post(post)
@@ -321,7 +325,23 @@ async def upload_cover(
     return {"url": url}
 
 
+@router.post("/upload/image")
+async def upload_post_image(
+    file: UploadFile = File(...),
+    current_user=Depends(require_user),
+):
+    url = await save_image(file, "post_images")
+    return {"url": url}
+
+
 # ── Internal helpers ──────────────────────────────────────────────────────────
+
+def _sync_images(db, post_id: int, image_urls: list):
+    """Replace all PostImage rows for a post with the given ordered URL list."""
+    db.query(models.PostImage).filter(models.PostImage.post_id == post_id).delete()
+    for position, url in enumerate(image_urls):
+        db.add(models.PostImage(post_id=post_id, url=url, position=position))
+
 
 def _sync_mentions(db, post, content: str, current_user):
     """Create PostMention rows and notify mentioned users."""

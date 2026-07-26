@@ -17,6 +17,7 @@ def enrich_post(post: models.Post) -> dict:
     d["like_count"] = len(post.likes)
     d["comment_count"] = len(post.comments)
     d["mentions"] = post.mentions
+    d["images"] = post.images
     return d
 
 

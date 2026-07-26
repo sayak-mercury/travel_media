@@ -373,7 +373,7 @@ export default function Admin() {
                         />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-white font-medium line-clamp-1">{v.title}</p>
+                        <Link to={`/videos/${v.id}`} className="text-white font-medium line-clamp-1 hover:text-orange-400 transition-colors">{v.title}</Link>
                         <p className="text-xs text-gray-500 mt-0.5">by {v.author?.username} · {v.category}{v.location ? ` · ${v.location}` : ''}</p>
                         {v.description && <p className="text-xs text-gray-600 mt-1 line-clamp-2">{v.description}</p>}
                       </div>
@@ -421,7 +421,7 @@ export default function Admin() {
                         </div>
                       )}
                       <div className="flex-1 min-w-0">
-                        <p className="text-white font-medium line-clamp-1">{p.title}</p>
+                        <Link to={`/posts/${p.id}`} className="text-white font-medium line-clamp-1 hover:text-orange-400 transition-colors">{p.title}</Link>
                         <p className="text-xs text-gray-500 mt-0.5">by {p.author?.username} · {p.category} · {p.read_time} min read</p>
                         <p className="text-xs text-gray-600 mt-1 line-clamp-2">{p.content?.slice(0, 160)}</p>
                       </div>

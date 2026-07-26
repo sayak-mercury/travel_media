@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { getPost, likePost, checkPostLiked, getPostComments, addPostComment, deletePostComment, deletePost } from '../api/posts'
 import { useAuth } from '../context/AuthContext'
-import { Heart, Eye, MapPin, Share2, Calendar, Tag, Clock, ArrowLeft, Trash2, Send, XCircle } from 'lucide-react'
+import { Heart, Eye, MapPin, Share2, Clock, ArrowLeft, Trash2, Send, XCircle, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { formatDistanceToNow, format } from 'date-fns'
 import toast from 'react-hot-toast'
 
@@ -39,6 +39,11 @@ export default function PostDetail() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [comment, setComment] = useState('')
+  const [lightbox, setLightbox] = useState(null) // index into post.images
+
+  const closeLightbox = useCallback(() => setLightbox(null), [])
+  const prevImage = useCallback((total) => setLightbox((i) => (i > 0 ? i - 1 : total - 1)), [])
+  const nextImage = useCallback((total) => setLightbox((i) => (i < total - 1 ? i + 1 : 0)), [])
 
   const { data: post, isLoading } = useQuery({ queryKey: ['post', id], queryFn: () => getPost(id) })
   const { data: liked } = useQuery({ queryKey: ['postLiked', id], queryFn: () => checkPostLiked(id) })
@@ -222,6 +227,71 @@ export default function PostDetail() {
         <article className="prose-invert max-w-none mb-12">
           <SimpleContent text={post.content} />
         </article>
+
+        {/* Photo gallery */}
+        {post.images?.length > 0 && (
+          <section className="mb-12">
+            <h2 className="text-base font-bold text-white mb-4">
+              Photos <span className="text-gray-500 font-normal text-sm">({post.images.length})</span>
+            </h2>
+            <div className={`grid gap-2 ${post.images.length === 1 ? 'grid-cols-1' : post.images.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}`}>
+              {post.images.map((img, i) => (
+                <button
+                  key={img.id}
+                  onClick={() => setLightbox(i)}
+                  className="relative overflow-hidden rounded-xl aspect-square group focus:outline-none focus:ring-2 focus:ring-orange-500"
+                >
+                  <img
+                    src={img.url}
+                    alt={`Photo ${i + 1}`}
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors" />
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Lightbox */}
+        {lightbox !== null && post.images?.length > 0 && (
+          <div
+            className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center"
+            onClick={closeLightbox}
+          >
+            <button
+              onClick={closeLightbox}
+              className="absolute top-4 right-4 text-white/70 hover:text-white transition-colors"
+            >
+              <X size={24} />
+            </button>
+            {post.images.length > 1 && (
+              <>
+                <button
+                  onClick={(e) => { e.stopPropagation(); prevImage(post.images.length) }}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-white/70 hover:text-white transition-colors bg-white/10 hover:bg-white/20 rounded-full p-2"
+                >
+                  <ChevronLeft size={24} />
+                </button>
+                <button
+                  onClick={(e) => { e.stopPropagation(); nextImage(post.images.length) }}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-white/70 hover:text-white transition-colors bg-white/10 hover:bg-white/20 rounded-full p-2"
+                >
+                  <ChevronRight size={24} />
+                </button>
+              </>
+            )}
+            <img
+              src={post.images[lightbox].url}
+              alt={`Photo ${lightbox + 1}`}
+              className="max-h-[90vh] max-w-[90vw] object-contain rounded-xl"
+              onClick={(e) => e.stopPropagation()}
+            />
+            <p className="absolute bottom-4 left-1/2 -translate-x-1/2 text-white/50 text-sm">
+              {lightbox + 1} / {post.images.length}
+            </p>
+          </div>
+        )}
 
         {/* Author bio card */}
         <div className="bg-[#1a1a1a] rounded-2xl p-5 border border-white/5 mb-12">

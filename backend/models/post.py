@@ -31,6 +31,18 @@ class Post(Base):
     comments = relationship("PostComment", back_populates="post", cascade="all, delete-orphan")
     likes = relationship("PostLike", back_populates="post", cascade="all, delete-orphan")
     mentions = relationship("PostMention", back_populates="post", cascade="all, delete-orphan")
+    images = relationship("PostImage", back_populates="post", cascade="all, delete-orphan", order_by="PostImage.position")
+
+
+class PostImage(Base):
+    __tablename__ = "post_images"
+
+    id = Column(Integer, primary_key=True, index=True)
+    post_id = Column(Integer, ForeignKey("posts.id", ondelete="CASCADE"), nullable=False)
+    url = Column(String(500), nullable=False)
+    position = Column(Integer, nullable=False, default=0)
+
+    post = relationship("Post", back_populates="images")
 
 
 class PostComment(Base):

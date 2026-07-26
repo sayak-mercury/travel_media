@@ -17,5 +17,11 @@ export const uploadCover = (file) => {
   return api.post('/posts/upload/cover', fd).then((r) => r.data)
 }
 
+export const uploadPostImage = (file) => {
+  const fd = new FormData()
+  fd.append('file', file)
+  return api.post('/posts/upload/image', fd).then((r) => r.data)
+}
+
 export const approvePost = (id) => api.patch(`/admin/posts/${id}/approve`).then((r) => r.data)
 export const rejectPost = (id) => api.patch(`/admin/posts/${id}/reject`).then((r) => r.data)

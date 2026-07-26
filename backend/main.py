@@ -24,6 +24,20 @@ with engine.connect() as _conn:
         except Exception:
             pass  # Column already exists
 
+    # Create post_images table if it doesn't exist yet
+    try:
+        _conn.execute(text(
+            "CREATE TABLE IF NOT EXISTS post_images ("
+            "  id INTEGER PRIMARY KEY AUTOINCREMENT, "
+            "  post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE, "
+            "  url VARCHAR(500) NOT NULL, "
+            "  position INTEGER NOT NULL DEFAULT 0"
+            ")"
+        ))
+        _conn.commit()
+    except Exception:
+        pass
+
     # Rebuild `likes` with a unique constraint if it is still missing one.
     # SQLite does not support ADD CONSTRAINT, so we do a table swap.
     existing_indexes = {

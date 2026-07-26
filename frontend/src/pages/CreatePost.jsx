@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createPost, updatePost, getPost, uploadCover } from '../api/posts'
+import { createPost, updatePost, getPost, uploadCover, uploadPostImage } from '../api/posts'
 import { useAuth } from '../context/AuthContext'
-import { ImagePlus, Eye, EyeOff, Loader, Globe, Users, UserCheck } from 'lucide-react'
+import { ImagePlus, Eye, EyeOff, Loader, Globe, Users, UserCheck, X, GripVertical } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 const CATEGORIES = ['travel', 'riding', 'adventure', 'gear', 'tips']
@@ -27,6 +27,8 @@ export default function CreatePost() {
   })
   const [preview, setPreview] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [galleryImages, setGalleryImages] = useState([]) // [{url, id}]
+  const [galleryUploading, setGalleryUploading] = useState(false)
 
   const { data: existing } = useQuery({
     queryKey: ['post', id],
@@ -46,6 +48,9 @@ export default function CreatePost() {
         is_published: existing.is_published,
         visibility: existing.visibility || 'public',
       })
+      if (existing.images?.length) {
+        setGalleryImages(existing.images.map((img) => ({ url: img.url, id: img.id })))
+      }
     }
   }, [existing])
 
@@ -72,12 +77,44 @@ export default function CreatePost() {
       toast.error('Title and content are required')
       return
     }
-    saveMut.mutate({ ...form, is_published: true })
+    saveMut.mutate({ ...form, is_published: true, image_urls: galleryImages.map((i) => i.url) })
   }
 
   function saveDraft() {
     if (!form.title.trim()) { toast.error('Add a title first'); return }
-    saveMut.mutate({ ...form, is_published: false })
+    saveMut.mutate({ ...form, is_published: false, image_urls: galleryImages.map((i) => i.url) })
+  }
+
+  async function handleGalleryUpload(e) {
+    const files = Array.from(e.target.files)
+    if (!files.length) return
+    setGalleryUploading(true)
+    try {
+      const results = await Promise.all(files.map((f) => uploadPostImage(f)))
+      setGalleryImages((prev) => [
+        ...prev,
+        ...results.map((r, i) => ({ url: r.url, id: `new-${Date.now()}-${i}` })),
+      ])
+    } catch {
+      toast.error('One or more images failed to upload')
+    } finally {
+      setGalleryUploading(false)
+      e.target.value = ''
+    }
+  }
+
+  function removeGalleryImage(id) {
+    setGalleryImages((prev) => prev.filter((img) => img.id !== id))
+  }
+
+  function moveGalleryImage(index, dir) {
+    setGalleryImages((prev) => {
+      const next = [...prev]
+      const target = index + dir
+      if (target < 0 || target >= next.length) return prev
+      ;[next[index], next[target]] = [next[target], next[index]]
+      return next
+    })
   }
 
   async function handleCoverUpload(e) {
@@ -294,6 +331,63 @@ export default function CreatePost() {
                 placeholder="https://..."
                 className="w-full bg-[#0d0d0d] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-orange-500 transition-colors"
               />
+            </div>
+
+            {/* Photo gallery */}
+            <div className="bg-[#1a1a1a] rounded-2xl p-5 border border-white/5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold text-white text-sm">Photo Gallery</h3>
+                {galleryImages.length > 0 && (
+                  <span className="text-xs text-gray-500">{galleryImages.length} photo{galleryImages.length !== 1 ? 's' : ''}</span>
+                )}
+              </div>
+
+              {galleryImages.length > 0 && (
+                <div className="space-y-2">
+                  {galleryImages.map((img, i) => (
+                    <div key={img.id} className="flex items-center gap-2 group">
+                      <img src={img.url} alt="" className="w-14 h-10 object-cover rounded-lg shrink-0 border border-white/10" />
+                      <div className="flex flex-col gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => moveGalleryImage(i, -1)}
+                          disabled={i === 0}
+                          className="text-gray-600 hover:text-white disabled:opacity-20 transition-colors text-xs leading-none"
+                        >▲</button>
+                        <button
+                          type="button"
+                          onClick={() => moveGalleryImage(i, 1)}
+                          disabled={i === galleryImages.length - 1}
+                          className="text-gray-600 hover:text-white disabled:opacity-20 transition-colors text-xs leading-none"
+                        >▼</button>
+                      </div>
+                      <span className="flex-1 text-xs text-gray-600 truncate">{img.url.split('/').pop()}</span>
+                      <button
+                        type="button"
+                        onClick={() => removeGalleryImage(img.id)}
+                        className="text-gray-600 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <label className={`flex items-center justify-center gap-2 w-full py-2.5 rounded-xl border border-dashed text-sm transition-colors cursor-pointer ${galleryUploading ? 'border-white/10 text-gray-600' : 'border-white/10 hover:border-orange-500/40 text-gray-400 hover:text-orange-400'}`}>
+                {galleryUploading
+                  ? <><Loader size={14} className="animate-spin" /> Uploading…</>
+                  : <><ImagePlus size={14} /> Add photos</>}
+                <input
+                  type="file"
+                  multiple
+                  accept=".jpg,.jpeg,.png,.webp,.heic,.heif"
+                  onChange={handleGalleryUpload}
+                  disabled={galleryUploading}
+                  className="hidden"
+                />
+              </label>
+              <p className="text-xs text-gray-600">JPG, PNG, WebP, HEIC · shown as a gallery on the post</p>
             </div>
           </div>
         </div>
